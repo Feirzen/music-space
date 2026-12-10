@@ -29,6 +29,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
   const isApp = url.origin === location.origin;
+  if (isApp && url.pathname.startsWith("/_fh/")) return;   // Flag Hub calls (flags, settings kit) must always be fresh
   if (!isApp && !CACHE_HOSTS.includes(url.hostname)) return;   // GitHub sync, Spotify etc. always go to the network
   e.respondWith((async () => {
     const c = await caches.open(VERSION);
