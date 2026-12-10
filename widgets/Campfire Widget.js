@@ -6,8 +6,8 @@
 // and enter your Music Space family password once.
 // Made for the Medium size. Small works too.
 
-const APP_URL = "https://feirzen.github.io/music-space/";
-const OPEN_URL = "https://music-space.wills-steven02.workers.dev/"; // where taps go (sign-in still reads APP_URL)
+const DATA_URL = "https://raw.githubusercontent.com/Feirzen/music-space/main/"; // sign-in file (public repo, keeps working after GitHub Pages is off)
+const OPEN_URL = "https://music-space.wills-steven02.workers.dev/"; // where taps go
 const KEY = "musicspace.widget";             // same sign-in as the practice widget
 const CACHE = "musicspace-campfire.json";     // last good data, for offline
 const C = {
@@ -28,7 +28,7 @@ async function signIn() {
   if (await a.presentAlert() === -1) throw new Error("Cancelled");
   const pw = a.textFieldValue(0);
   const wv = new WebView();
-  await wv.loadURL(APP_URL + "unlock.json?t=" + Date.now());
+  await wv.loadURL(DATA_URL + "unlock.json?t=" + Date.now());
   const js = `
     (async () => {
       try {

@@ -221,3 +221,75 @@ function voiceSongHTML(ctx) {
     SpotUI.mount(song, ctx);
   };
 }
+
+/* =========================================================
+   Sheet notes: the same tap-a-word markers, on the guitar,
+   ukulele and piano chord sheets. Each instrument keeps its own
+   notes for a song (saved with that song's lyric sheet, so they
+   sync the same way). A note remembers its word, so if the sheet
+   text changes, a note that no longer fits just hides.
+   ========================================================= */
+const SHEET_MARKS = {
+  strings: {
+    down: ["↓", "Strum down"], up: ["↑", "Strum up"], mute: ["✕", "Mute / chuck"], ring: ["⌒", "Let it ring"], stop: ["‖", "Stop"],
+    early: ["»", "Change early"], pick: ["∴", "Fingerpick"], soft: ["p", "Softer"], loud: ["f", "Louder"], note: ["✎", "Just a note"],
+  },
+  piano: {
+    hit: ["↓", "Hit it"], ped: ["Ped", "Pedal"], ring: ["⌒", "Hold it"], stop: ["‖", "Stop"], roll: ["≋", "Roll it"],
+    early: ["»", "Change early"], left: ["L", "Left hand only"], soft: ["p", "Softer"], loud: ["f", "Louder"], note: ["✎", "Just a note"],
+  },
+};
+const SheetMarks = {
+  set() { return SHEET_MARKS[INST() === "piano" ? "piano" : "strings"]; },
+  list(song) { const v = App.state.vocals[vKey(song)]; return (v && v.inst && v.inst[INST()]) || []; },
+  save(song, list) {
+    const k = vKey(song), cur = App.state.vocals[k] || {};
+    App.state.vocals[k] = { ...cur, inst: { ...(cur.inst || {}), [INST()]: list }, at: Date.now() };
+    App.save();
+  },
+  any() { for (const k in App.state.vocals) { const i = App.state.vocals[k].inst; if (i && Object.values(i).some(l => l && l.length)) return true; } return false; },
+  forSong(song) {
+    if (INST() === "voice") return null;
+    const set = SheetMarks.set(), m = new Map();
+    for (const x of SheetMarks.list(song)) m.set(x.l + ":" + x.w, x);
+    return {
+      get: (l, w, word) => { const x = m.get(l + ":" + w); return x && x.t === word && set[x.k] ? x : null; },
+      wordHTML: (l, w, word, x) => `<button class="sw${x ? " marked" : ""}" data-act="sWord" data-l="${l}" data-w="${w}" data-t="${esc(word)}"${x ? ` style="--accent:${x.c}"` : ""}>${x ? `<i class="smk">${esc(set[x.k][0])}${x.text ? `<em>${esc(x.text)}</em>` : ""}</i>` : ""}${esc(word)}</button>`,
+    };
+  },
+  hintHTML(song) {
+    return INST() === "voice" || SheetMarks.any() ? "" : `<p class="hint sHint">${icon("pencil", 14)} Tap any lyric word to add a note above it, like strum down or let it ring.</p>`;
+  },
+};
+ACT.sWord = (el, ctx) => {
+  const song = curSong(ctx); if (!song) return;
+  const l = +el.dataset.l, w = +el.dataset.w, t = el.dataset.t;
+  const m = SheetMarks.list(song).find(x => x.l === l && x.w === w && x.t === t) || {};
+  ctx.data.spick = { l, w, t, k: m.k || "", c: m.c || MARK_COLORS[0] };
+  AudioKit.sfx.tap();
+  const set = SheetMarks.set(), pick = ctx.data.spick;
+  Modal.open(`<h3>“${esc(t)}”</h3>
+    <div class="markGrid">${Object.entries(set).map(([k, [g, lab]]) => `<button class="markBtn ${pick.k === k ? "on" : ""}" style="--accent:${pick.c}" data-act="sPickMark" data-k="${k}"><b>${esc(g)}</b><span>${lab}</span></button>`).join("")}</div>
+    <div class="vColors center">${MARK_COLORS.map(c => `<button class="dot ${pick.c === c ? "on" : ""}" style="--accent:${c}" data-act="sPickColor" data-c="${c}" aria-label="Color"></button>`).join("")}</div>
+    <label class="field">Short note (optional)<input id="markText" value="${esc(m.text || "")}" maxlength="24" placeholder="like: quiet here, slide up"></label>
+    <div class="row wrap center"><button class="btn on" data-act="sSaveMark">${icon("check", 16)} Save</button>${m.k ? `<button class="btn ghost danger" data-act="sClearMark">Remove</button>` : ""}<button class="btn ghost" data-act="closeModal">Cancel</button></div>`);
+};
+ACT.sPickMark = el => { const p = Router.ctx.data.spick; if (!p) return; p.k = el.dataset.k; $$(".markBtn").forEach(b => b.classList.toggle("on", b === el)); AudioKit.sfx.tap(); };
+ACT.sPickColor = el => { const p = Router.ctx.data.spick; if (!p) return; p.c = el.dataset.c; $$(".markBtn").forEach(b => b.style.setProperty("--accent", el.dataset.c)); $$(".modalCard .dot").forEach(d => d.classList.toggle("on", d === el)); };
+ACT.sSaveMark = () => {
+  const ctx = Router.ctx, p = ctx.data.spick, song = curSong(ctx), text = ($("#markText").value || "").trim();
+  if (!p || !song) return Modal.close();
+  if (!p.k) p.k = text ? "note" : "";
+  if (!p.k) return App.toast("Pick a marker first");
+  Modal.close();
+  const list = SheetMarks.list(song).filter(x => !(x.l === p.l && x.w === p.w));
+  list.push({ l: p.l, w: p.w, t: p.t, k: p.k, c: p.c, ...(text ? { text } : {}) });
+  SheetMarks.save(song, list);
+  AudioKit.sfx.good(); renderCtx(ctx);
+};
+ACT.sClearMark = () => {
+  const ctx = Router.ctx, p = ctx.data.spick, song = curSong(ctx); Modal.close();
+  if (!p || !song) return;
+  SheetMarks.save(song, SheetMarks.list(song).filter(x => !(x.l === p.l && x.w === p.w)));
+  renderCtx(ctx);
+};
