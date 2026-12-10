@@ -225,7 +225,7 @@ VIEWS.song = {
         <button class="${p.view === "pick" ? "on" : ""}" data-act="songView" data-v="pick">${icon("hand", 18)} Fingerpick</button>
       </div>` : ""}
       ${p.view === "pick" ? pickHTML(song, p) : song.strum && INST() !== "piano" ? `<div class="strumBox"><div class="strumPat">${esc(song.strum)}</div>${song.strumTip ? `<div class="hint">${esc(song.strumTip)}</div>` : ""}</div>` : ""}
-      ${song.body ? `<div class="sheet" style="font-size:${s.font}px">${renderSheet(song.body, p.shift - p.capo, shapeRoot)}</div>`
+      ${song.body ? `${SheetMarks.hintHTML(song)}<div class="sheet" style="font-size:${s.font}px">${renderSheet(song.body, p.shift - p.capo, shapeRoot, SheetMarks.forSong(song))}</div>`
         : `<div class="card"><p>This song card is waiting for its chord sheet. Add it once and it's yours, offline.</p><button class="btn on" data-act="go" data-h="#/import?fill=${encodeURIComponent(song.id)}">${icon("upload", 18)} Add the sheet</button></div>`}
       <div class="songFoot">
         <div class="masteryRow" style="--accent:${songColor(song)}">${cupHTML(best, 46)}<div><b>${best ? best + "% best" : "Not rated yet"}</b><div class="hint">${best >= 80 ? "Mastered. It'll come back for a light review." : "Play it through twice, then rate it."}</div></div></div>
@@ -321,20 +321,31 @@ ACT.scroll = (el, ctx) => {
 };
 ACT.togglePdf = (el, ctx) => { ctx.data.showPdf = !ctx.data.showPdf; renderCtx(ctx); };
 
-function renderSheet(body, semis, shapeRoot) {
-  return body.split("\n").map(line => {
+/* marks (optional): the song page passes SheetMarks.forSong(song) so you can tap a word to note it */
+function renderSheet(body, semis, shapeRoot, marks) {
+  return body.split("\n").map((line, l) => {
     if (/^#\s/.test(line)) return `<h3 class="sec">${esc(line.slice(2))}</h3>`;
     if (!line.trim()) return `<div class="gap"></div>`;
     if (/^\s*[eBGDAE]\s*\|/.test(line)) return `<pre class="tabline">${esc(line)}</pre>`;
-    if (!/\[[^\]]+\]/.test(line)) return `<div class="ln"><span class="seg"><span class="ch"> </span><span class="ly">${esc(line)}</span></span></div>`;
+    let w = 0, marked = false;
+    const ly = text => {
+      if (!marks) return esc(text);
+      return text.split(/(\s+)/).map(bit => {
+        if (!bit || /^\s+$/.test(bit)) return esc(bit);
+        const i = w++, m = marks.get(l, i, bit);
+        if (m) marked = true;
+        return marks.wordHTML(l, i, bit, m);
+      }).join("");
+    };
+    if (!/\[[^\]]+\]/.test(line)) { const t = ly(line); return `<div class="ln${marked ? " hasNotes" : ""}"><span class="seg"><span class="ch"> </span><span class="ly">${t}</span></span></div>`; }
     const parts = line.split(/\[([^\]]+)\]/);
-    let html = parts[0] ? `<span class="seg"><span class="ch"> </span><span class="ly">${esc(parts[0])}</span></span>` : "";
+    let html = parts[0] ? `<span class="seg"><span class="ch"> </span><span class="ly">${ly(parts[0])}</span></span>` : "";
     for (let i = 1; i < parts.length; i += 2) {
       const raw = parts[i], text = parts[i + 1] || "", isC = T.isChord(raw);
       const c = isC ? T.transposeChord(raw, semis, shapeRoot) : raw;
-      html += `<span class="seg"><span class="ch">${isC ? `<button class="chordBtn" data-act="chord" data-c="${esc(c)}">${esc(c)}</button>` : esc(c)}</span><span class="ly">${text ? esc(text) : "&nbsp;"}</span></span>`;
+      html += `<span class="seg"><span class="ch">${isC ? `<button class="chordBtn" data-act="chord" data-c="${esc(c)}">${esc(c)}</button>` : esc(c)}</span><span class="ly">${text ? ly(text) : "&nbsp;"}</span></span>`;
     }
-    return `<div class="ln">${html}</div>`;
+    return `<div class="ln${marked ? " hasNotes" : ""}">${html}</div>`;
   }).join("");
 }
 function pickHTML(song, p) {
