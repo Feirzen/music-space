@@ -272,7 +272,7 @@ function songPanelHTML(k, song, p, ctx) {
   }
   return `<div class="stepRow"><span>Scroll speed</span><input id="scrollSpeed" type="range" min="4" max="70" value="${Scroller.speed}" aria-label="Scroll speed"></div>
     <div class="stepRow"><span>Text</span><button class="stepBtn" data-act="font" data-d="-1" aria-label="Smaller text">A−</button><b>${App.state.font}</b><button class="stepBtn" data-act="font" data-d="1" aria-label="Bigger text">A+</button></div>
-    ${Spot.connected() ? `<p class="hint">Use the Spotify bar above to play and pause the original.</p>` : `<button class="btn full" data-act="spotify">${icon("headphones", 18)} Open the original in Spotify</button><p class="hint">Connect Spotify in Settings to play and pause right here.</p>`}`;
+    ${Spot.connected() ? `<p class="hint">Use the Spotify bar above to play and pause the original.</p>` : `<button class="btn full" data-act="spotify">${icon("headphones", 18)} Open the original in Spotify</button>${window.MS_PUBLIC ? "" : `<p class="hint">Connect Spotify in Settings to play and pause right here.</p>`}`}`;
 }
 ACT.songPanel = (el, ctx) => { ctx.data.panel = ctx.data.panel === el.dataset.k ? "" : el.dataset.k; ctx.data.opts = null; AudioKit.sfx.tap(); renderCtx(ctx); };
 ACT.shift = (el, ctx) => { const p = prefs(ctx.arg); setPrefs(ctx.arg, { shift: Math.max(-11, Math.min(11, p.shift + +el.dataset.d)) }); ctx.data.opts = null; renderCtx(ctx); };

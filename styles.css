@@ -797,3 +797,6 @@ html[data-theme="sepia"][data-inst="voice"] { --accent:#f0c27a; }
 .cfSong .grow { flex: 1; }
 .cfSong > .ic { color: var(--muted); }
 .pctTag { font-style: normal; font-size: 12px; font-weight: 800; color: var(--k-ember); padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--k-ember) 14%, transparent); }
+
+/* public copy: no sync dot */
+.ms-public #syncDot { display: none; }

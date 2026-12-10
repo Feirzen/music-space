@@ -1,0 +1,17 @@
+// PUBLIC copy of Music Space for anyone: music-space-public.wills-steven02.workers.dev
+// Same files as the private app; the app sees the "-public" address and turns off sync,
+// Spotify and anything of yours. In Cloudflare this is its own Worker, imported from this
+// repo with the deploy command:  npx wrangler deploy -c wrangler.public.jsonc
+{
+  "name": "music-space-public",
+  "main": "_cf/public.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": { "BLOCK": "/widgets/,/tools/,/README.md" },
+  "workers_dev": true,
+  "preview_urls": false
+}

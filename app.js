@@ -17,17 +17,17 @@ VIEWS.settings = {
         <label class="check"><input type="checkbox" data-change="soundToggle" ${s.sound.on ? "checked" : ""}> Sound effects</label>
         <div class="stepRow"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value="${s.sound.vol}" data-input="soundVol" aria-label="Volume"></div>
         <button class="btn small" data-act="soundTest">${icon("speaker", 16)} Test</button></div>
-      ${!tok && Unlock.blob ? unlockCardHTML() : ""}
+      ${window.MS_PUBLIC ? `<div class="card"><b>This is the open version</b><p class="hint">Everything you add, from songs and notes to progress and recordings, saves in this browser only. Nothing is sent anywhere. Add it to your Home Screen to keep it like an app.</p></div>` : `${!tok && Unlock.blob ? unlockCardHTML() : ""}
       <div class="card"><b>Private library sync</b>
         <p class="hint">Your songs, PDFs and progress save to your private GitHub repo so every device matches. The token stays on this device.</p>
         <div class="row2"><label class="field">GitHub user<input id="sOwner" value="${esc(s.sync.owner)}"></label><label class="field">Private repo<input id="sRepo" value="${esc(s.sync.repo)}"></label></div>
         <label class="field">Token<input id="sToken" type="password" value="${esc(tok)}" placeholder="github_pat_…" autocomplete="off"></label>
         <div class="row wrap"><button class="btn on" data-act="saveSync">${icon("refresh", 16)} Save & sync now</button><button class="btn ghost small" data-act="syncInfo" aria-label="Sync status">${s.sync.lastSync ? "Last sync " + new Date(s.sync.lastSync).toLocaleString() : "Never synced"}</button></div>
-        ${tok ? `<button class="btn ghost small" data-act="famShare">${icon("lock", 14)} ${Unlock.blob ? "Change the family password" : "Set a family password for new devices"}</button>` : ""}</div>
+        ${tok ? `<button class="btn ghost small" data-act="famShare">${icon("lock", 14)} ${Unlock.blob ? "Change the family password" : "Set a family password for new devices"}</button>` : ""}</div>`}
       ${profilesSettingsHTML()}
-      ${spotSettingsHTML()}
-      <div class="card"><b>Takes</b><label class="check"><input type="checkbox" data-change="takesBackup" ${s.takesBackup !== false ? "checked" : ""}> Back up recorded takes to my private repo</label>
-        <p class="hint">Takes always stay on the device that recorded them. With backup on, your other devices can play them too.</p></div>
+      ${window.MS_PUBLIC ? "" : spotSettingsHTML()}
+      ${window.MS_PUBLIC ? "" : `<div class="card"><b>Takes</b><label class="check"><input type="checkbox" data-change="takesBackup" ${s.takesBackup !== false ? "checked" : ""}> Back up recorded takes to my private repo</label>
+        <p class="hint">Takes always stay on the device that recorded them. With backup on, your other devices can play them too.</p></div>`}
       <div class="card"><b>Offline</b><p class="hint" id="offInfo">Checking…</p></div>
       <p class="hint center">Music Space · built for campfires</p>`;
   },
@@ -114,7 +114,8 @@ async function boot() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   Unlock.load().then(b => { if (b && !GH.ready() && ["library", "settings"].includes(Router.cur.name)) Router.render(); });
   if (fromSpotify) Spot.finishLogin().then(() => Router.render());
-  if (GH.ready()) Sync.run(true).then(() => Spot.soon()); else Spot.soon();
+  if (window.MS_PUBLIC) { /* open copy: nothing syncs, no Spotify */ }
+  else if (GH.ready()) Sync.run(true).then(() => Spot.soon()); else Spot.soon();
   window.addEventListener("online", () => Sync.run(true));
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") Sync.run(true); });
 }
