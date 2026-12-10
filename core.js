@@ -81,7 +81,7 @@ const icon = (name, size = 22, extra = "") =>
 /* ===================== STATE ===================== */
 const DEFAULT_PEOPLE = () => ([
   { id: "me", name: "Me", lo: 43, hi: 72, comfyLo: 45, comfyHi: 70, history: [], at: 1 },
-  { id: "ri", name: "Ri", lo: 53, hi: 76, comfyLo: 57, comfyHi: 72, guess: true, history: [], at: 1 },
+  { id: "ri", name: window.MS_PUBLIC ? "Partner" : "Ri", lo: 53, hi: 76, comfyLo: 57, comfyHi: 72, guess: true, history: [], at: 1 },
 ]);
 const DEFAULT_STATE = () => ({
   v: 2,
@@ -93,11 +93,11 @@ const DEFAULT_STATE = () => ({
   songPrefs: {}, people: DEFAULT_PEOPLE(), lists: [],
   userSongs: {},
   timer: null,
-  sync: { owner: "Feirzen", repo: "music-space-private", lastSync: 0 },
+  sync: { owner: window.MS_PUBLIC ? "" : "Feirzen", repo: window.MS_PUBLIC ? "" : "music-space-private", lastSync: 0 },
   instrument: "guitar",
   vocals: {}, takes: {}, spotify: { clientId: "", playlistId: "", at: 0 }, spCache: {},
   days: {}, lastSong: null, campfire: {}, chordStars: {}, pathMode: "campfire",
-  profiles: [{ id: "p-naverog", name: "Naverog", color: "#5fd3b5", at: 1 }], byProfile: {}, activeProfile: null,
+  profiles: [{ id: "p-naverog", name: window.MS_PUBLIC ? "Me" : "Naverog", color: "#5fd3b5", at: 1 }], byProfile: {}, activeProfile: null,
 });
 /* progress that belongs to one person. Everything else (songs, singers, lists, takes, Spotify) is shared */
 const PER_PROFILE = ["xp", "streak", "lessonsDone", "goalSkips", "lessonDays", "mastery", "chordMarks", "best", "songPrefs", "vocals", "days", "lastSong", "campfire", "chordStars"];

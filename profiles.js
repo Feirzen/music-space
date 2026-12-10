@@ -17,7 +17,7 @@ ACT.profMenu = () => {
   const cur = App.state.activeProfile;
   Modal.open(`<h3>Who's playing?</h3>
     <div class="menuList">${liveProfiles().map(p => `<button class="btn ${p.id === cur ? "on" : "ghost"} profRow" data-act="profPick" data-id="${p.id}"><span class="avatar" style="--c:${p.color}">${esc(initial(p.name))}</span> ${esc(p.name)}${p.id === cur ? ` <small>· on this device</small>` : ""}</button>`).join("")}
-      <div class="row"><input id="profNew" placeholder="Add someone, like Ri" maxlength="24" aria-label="New profile name"><button class="btn" data-act="profAdd">${icon("plus", 16)} Add</button></div>
+      <div class="row"><input id="profNew" placeholder="${window.MS_PUBLIC ? "Add someone, like a friend" : "Add someone, like Ri"}" maxlength="24" aria-label="New profile name"><button class="btn" data-act="profAdd">${icon("plus", 16)} Add</button></div>
     </div>
     <p class="hint">Your pick stays on this device. Songs are shared with everyone; progress, mastery and practice days are each person's own.</p>
     <button class="btn ghost full" data-act="closeModal">Close</button>`);

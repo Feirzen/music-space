@@ -23,6 +23,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script>
+  /* The public copy (music-space-public.…) is for anyone: no sync, no Spotify, nothing of yours. */
+  window.MS_PUBLIC = /^[a-z0-9-]+-public\./i.test(location.hostname) || /[?&]public=1/.test(location.search);
+  if (window.MS_PUBLIC) document.documentElement.classList.add("ms-public");
   try { const s = JSON.parse(localStorage.getItem("ms.state") || "{}"); if (s.theme) document.documentElement.dataset.theme = s.theme; } catch (e) {}
 </script>
 </head>

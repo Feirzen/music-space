@@ -464,3 +464,12 @@ const PATH = [
       { id: "c5s1", title: "Record it", mins: 15, steps: [{ t: "text", md: "Record your arrangement in Reaper, one take. Listen back once. That's it." }] },
     ] },
 ];
+
+/* Public copy: lessons talk about "your duet partner" instead of Ri. */
+if (window.MS_PUBLIC) (function swap(o) {
+  for (const k in o) {
+    const v = o[k];
+    if (typeof v === "string") o[k] = v.replace(/\bRi's\b/g, "your duet partner's").replace(/\bRi\b/g, "your duet partner");
+    else if (v && typeof v === "object") swap(v);
+  }
+})(PATH);
