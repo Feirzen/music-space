@@ -59,6 +59,9 @@ main { max-width: 820px; margin: 0 auto; position: relative; z-index: 1; }
 .syncDot[data-st="ok"] { background: var(--accent); box-shadow: 0 0 8px var(--glow); }
 .syncDot[data-st="syncing"] { background: var(--star); animation: pulse 1s infinite; }
 .syncDot[data-st="error"] { background: var(--bad); }
+.syncDot[data-st="partial"] { background: var(--star); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--star); }
+.syncDot { position: relative; cursor: pointer; }
+.syncDot::after { content: ""; position: absolute; inset: -14px; }   /* bigger tap area around the tiny dot */
 @keyframes pulse { 50% { opacity: .3; } }
 
 /* tab bar */
@@ -401,6 +404,8 @@ html[data-inst="uke"] .strings { max-width: 300px; margin: 0 auto; }
 .bigName { font-size: 48px; font-weight: 800; line-height: 1; }
 .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; background: var(--text); color: var(--bg); padding: 11px 18px; border-radius: 16px; font-weight: 600; z-index: 60; transition: .25s; pointer-events: none; max-width: 90vw; text-align: center; box-shadow: 0 10px 30px var(--shadow); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.update { white-space: nowrap; pointer-events: auto; display: flex; gap: 8px; align-items: center; z-index: 61; bottom: calc(160px + env(safe-area-inset-bottom)); }
+.toast.update .linkBtn { color: inherit; min-height: 32px; padding: 0 4px; }
 
 @media (min-width: 760px) {
   .nodeLabel { max-width: 300px; }

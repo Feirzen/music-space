@@ -185,9 +185,9 @@ const Scroller = {
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
-    try { navigator.wakeLock && navigator.wakeLock.request("screen").then(l => this.lock = l).catch(() => {}); } catch (e) {}
+    Awake.hold("scroll");   // keeps the screen on while it scrolls; re-acquired if you switch apps and come back
   },
-  stop() { this.on = false; cancelAnimationFrame(this.raf); try { this.lock && this.lock.release(); } catch (e) {} this.lock = null; },
+  stop() { this.on = false; cancelAnimationFrame(this.raf); Awake.free("scroll"); },
 };
 
 VIEWS.song = {

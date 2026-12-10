@@ -131,6 +131,7 @@ const Metro = {
     this.onBeat = onBeat || null; this.running = true; this.beat = 0; this.next = ac.currentTime + 0.1;
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 25);
+    if (typeof Awake !== "undefined") Awake.hold("metro");
   },
   tick() {
     const ac = ctx();
@@ -141,7 +142,7 @@ const Metro = {
       this.beat++; this.next += 60 / this.bpm;
     }
   },
-  stop() { this.running = false; clearInterval(this.timer); },
+  stop() { this.running = false; clearInterval(this.timer); if (typeof Awake !== "undefined") Awake.free("metro"); },
 };
 
 /* ---------- microphone ---------- */
@@ -166,13 +167,23 @@ function detectPitch(buf, sampleRate) {
 }
 const freqToMidi = f => 69 + 12 * Math.log2(f / 440);
 
+/* plain-words reason a mic request failed (blocked, no mic, busy, or not supported here) */
+function micMessage(e) {
+  const n = (e && e.name) || "";
+  if (n === "NotFoundError" || n === "OverconstrainedError") return "No microphone found on this device. Plug one in or try another device.";
+  if (n === "NotReadableError" || n === "AbortError") return "The microphone is busy. Close any other app using it, then try again.";
+  if (n === "NotSupportedError" || n === "TypeError") return "This browser can't use the microphone here. Try Safari or Chrome.";
+  return "Mic is blocked. Allow microphone access for this site in your browser settings, then tap below.";
+}
 const Mic = {
   stream: null, analyser: null, raf: 0, cb: null, paused: false,
   async start(cb, { chroma = false } = {}) {
     this.cb = cb; this.paused = false;
     cancelAnimationFrame(this.raf);
     const ac = ctx();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error("no mic api"), { name: "NotSupportedError" });
     if (!this.stream) this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (typeof Awake !== "undefined") Awake.hold("mic");   // keep the screen on while listening
     const src = ac.createMediaStreamSource(this.stream);
     this.analyser = ac.createAnalyser();
     this.analyser.fftSize = chroma ? 8192 : 2048;
@@ -196,6 +207,7 @@ const Mic = {
   pause(p) { this.paused = p; },
   stop() {
     cancelAnimationFrame(this.raf); this.cb = null;
+    if (typeof Awake !== "undefined") Awake.free("mic");
     if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
   },
 };
@@ -236,4 +248,4 @@ function matchChord(chroma, candidates) {
 
 /* muted strum "chuck" for the Island Chuck pattern */
 const chuck = (when = 0) => { noiseBurst({ when, dur: 0.06, freq: 900, q: 1.2, gain: 0.5 }); noiseBurst({ when, dur: 0.03, type: "highpass", freq: 3500, q: 1, gain: 0.12 }); };
-window.AudioKit = { ctx, setSound, Sound, pluck, pianoNote, strum, sfx, playTone, mtof, Metro, METRO_SOUNDS, Mic, freqToMidi, detectPitch, matchChord, noiseBurst, chuck };
+window.AudioKit = { ctx, setSound, Sound, pluck, pianoNote, strum, sfx, playTone, mtof, Metro, METRO_SOUNDS, Mic, micMessage, freqToMidi, detectPitch, matchChord, noiseBurst, chuck };

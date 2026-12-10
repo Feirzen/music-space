@@ -71,7 +71,7 @@ ACT.recToggle = async (el, ctx) => {
       const h = el.parentElement.querySelector(".hint"); if (h) h.textContent = "Tap to stop and save.";
       ctx.cleanups.push(() => { if (Rec.on) saveTake(song); });
     } else await saveTake(song, ctx);
-  } catch (e) { App.toast(e.name === "NotAllowedError" ? "Allow the microphone to record" : e.message); }
+  } catch (e) { App.toast(e.name === "NotAllowedError" ? "Allow the microphone to record" : AudioKit.micMessage(e)); }
 };
 async function saveTake(song, ctx) {
   const r = await Rec.stop();

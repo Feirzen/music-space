@@ -22,7 +22,7 @@ VIEWS.settings = {
         <p class="hint">Your songs, PDFs and progress save to your private GitHub repo so every device matches. The token stays on this device.</p>
         <div class="row2"><label class="field">GitHub user<input id="sOwner" value="${esc(s.sync.owner)}"></label><label class="field">Private repo<input id="sRepo" value="${esc(s.sync.repo)}"></label></div>
         <label class="field">Token<input id="sToken" type="password" value="${esc(tok)}" placeholder="github_pat_…" autocomplete="off"></label>
-        <div class="row wrap"><button class="btn on" data-act="saveSync">${icon("refresh", 16)} Save & sync now</button><span class="muted small">${s.sync.lastSync ? "Last sync " + new Date(s.sync.lastSync).toLocaleString() : "Never synced"}</span></div>
+        <div class="row wrap"><button class="btn on" data-act="saveSync">${icon("refresh", 16)} Save & sync now</button><button class="btn ghost small" data-act="syncInfo" aria-label="Sync status">${s.sync.lastSync ? "Last sync " + new Date(s.sync.lastSync).toLocaleString() : "Never synced"}</button></div>
         ${tok ? `<button class="btn ghost small" data-act="famShare">${icon("lock", 14)} ${Unlock.blob ? "Change the family password" : "Set a family password for new devices"}</button>` : ""}</div>
       ${profilesSettingsHTML()}
       ${spotSettingsHTML()}
@@ -64,6 +64,33 @@ ACT.saveSync = async (el, ctx) => {
 /* first tap anywhere unlocks audio on iPhone */
 document.addEventListener("pointerdown", () => { try { AudioKit.ctx(); } catch (e) {} }, { once: true });
 
+/* a new version waits quietly until you tap Refresh, so a page never runs half old, half new code */
+function showUpdateToast(worker) {
+  if ($("#updateToast")) return;
+  const t = document.createElement("div");
+  t.id = "updateToast"; t.className = "toast update show"; t.setAttribute("role", "status");
+  t.innerHTML = `<span>New version ready</span><span aria-hidden="true">·</span><button class="linkBtn" id="updateBtn">Refresh</button>`;
+  document.body.appendChild(t);
+  $("#updateBtn").addEventListener("click", e => {
+    e.currentTarget.disabled = true; e.currentTarget.textContent = "Updating…";
+    window.__msRefreshing = true;
+    worker.postMessage({ type: "SKIP_WAITING" });
+    setTimeout(() => { if (window.__msRefreshing) { window.__msRefreshing = false; const b = $("#updateBtn"); if (b) { b.disabled = false; b.textContent = "Refresh"; } App.toast("Couldn't update. Close the app and open it again."); } }, 6000);
+  });
+}
+function watchForUpdates() {
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (window.__msRefreshing) location.reload(); });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    const check = w => { if (w && navigator.serviceWorker.controller) showUpdateToast(w); };
+    check(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      if (w) w.addEventListener("statechange", () => { if (w.state === "installed") check(w); });
+    });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(e => console.warn("Service worker didn't start", e));
+}
+
 async function boot() {
   App.load();
   const fromSpotify = /[?&](code|error)=/.test(location.search);
@@ -83,7 +110,7 @@ async function boot() {
   Router.render();
   Ambient.on = App.state.ambient; Ambient.init();
   App.setSyncStatus(GH.ready() ? "ok" : "off");
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) watchForUpdates();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   Unlock.load().then(b => { if (b && !GH.ready() && ["library", "settings"].includes(Router.cur.name)) Router.render(); });
   if (fromSpotify) Spot.finishLogin().then(() => Router.render());

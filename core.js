@@ -174,7 +174,7 @@ const App = {
   },
   setSyncStatus(st) {
     const el = $("#syncDot");
-    if (el) { el.dataset.st = st; el.title = { syncing: "Syncing", ok: "Synced", error: "Sync problem, open Settings", off: "Sync not set up" }[st]; }
+    if (el) { el.dataset.st = st; el.title = { syncing: "Syncing", ok: "Synced. Tap for details", partial: "Synced, but some files failed. Tap to retry", error: "Sync problem. Tap for details", off: "Sync not set up. Tap for details" }[st]; el.setAttribute("aria-label", el.title); }
   },
   toast(msg) {
     const t = $("#toast");
@@ -479,8 +479,10 @@ function paintInstSwitch(show) {
 /* keep the screen awake on pages you play from (songs, lyrics, tools), never on menus */
 const AWAKE_VIEWS = new Set(["song", "tuner", "metro", "flash", "rush", "quiz", "range", "lesson", "takes"]);
 const Awake = {
-  lock: null,
-  want() { return AWAKE_VIEWS.has(Router.cur.name) || !!(Sheet.ctx && AWAKE_VIEWS.has(Sheet.ctx.name)); },
+  lock: null, holds: new Set(),   // holds: things running right now (autoscroll, metronome, mic) that need the screen on
+  hold(k) { this.holds.add(k); this.check(); },
+  free(k) { this.holds.delete(k); this.check(); },
+  want() { return this.holds.size > 0 || AWAKE_VIEWS.has(Router.cur.name) || !!(Sheet.ctx && AWAKE_VIEWS.has(Sheet.ctx.name)); },
   async check() {
     const on = this.want() && document.visibilityState === "visible";
     try {
@@ -516,6 +518,28 @@ ACT.inst = el => { if (el.dataset.k === INST()) return; switchInstrument(el.data
 ACT.back = () => Router.back();
 ACT.closeSheet = () => Sheet.close();
 ACT.closeModal = () => Modal.close();
+
+/* tap the sync dot (or the sync row in Settings): last synced time, or what went wrong, with a Retry */
+function syncInfoHTML(busy) {
+  const s = App.state.sync || {}, i = Sync.info || {}, last = s.lastSync ? new Date(s.lastSync).toLocaleString() : "";
+  let body, title = "Sync";
+  if (!GH.ready()) body = `<p>Sync isn't set up on this device yet. Add your GitHub details in Settings.</p>`;
+  else if (i.st === "error") { title = "Sync problem"; body = `<p>${esc(i.err || "Sync failed")}</p>${last ? `<p class="hint">Last synced ${esc(last)}</p>` : ""}`; }
+  else if (i.st === "partial") { title = "Synced, with a problem"; body = `<p>Your library synced, but these didn't download:</p><ul>${i.failed.map(f => `<li>${esc(f)}</li>`).join("")}</ul><p class="hint">Last synced ${esc(last)}</p>`; }
+  else body = `<p>${last ? "Last synced " + esc(last) : "Not synced yet on this device."}</p>`;
+  const retry = GH.ready() ? `<button class="btn on" data-act="syncRetry" ${busy ? "disabled" : ""}>${icon("refresh", 16)} ${busy ? "Syncing…" : "Retry"}</button>` : `<button class="btn on" data-act="syncSettings">Open Settings</button>`;
+  return `<h3>${title}</h3>${body}<div class="row wrap">${retry}<button class="btn ghost" data-act="closeModal">Close</button></div>`;
+}
+ACT.syncInfo = () => Modal.open(syncInfoHTML(Sync.busy));
+ACT.syncSettings = () => { Modal.close(); Router.go("#/settings"); };
+ACT.syncRetry = async () => {
+  if (!navigator.onLine) return Modal.open(`<h3>Sync</h3><p>You're offline right now. Try again once you have signal.</p><div class="row wrap"><button class="btn on" data-act="syncRetry">Retry</button><button class="btn ghost" data-act="closeModal">Close</button></div>`);
+  Modal.open(syncInfoHTML(true));
+  if (Sync.busy) return;
+  await Sync.run(true);
+  if (!$("#modal").hidden) Modal.open(syncInfoHTML(false));
+};
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.id === "syncDot") { e.preventDefault(); ACT.syncInfo(); } });
 ACT.tool = (el, ctx) => { AudioKit.sfx.tap(); openTool(el.dataset.tool, el.dataset.arg || null, el.dataset.q ? Object.fromEntries(new URLSearchParams(el.dataset.q)) : {}, ctx); };
 
 /* chord popup with marks */
