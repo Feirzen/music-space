@@ -7,6 +7,7 @@
 // Made for the Medium size. Small works too.
 
 const APP_URL = "https://feirzen.github.io/music-space/";
+const OPEN_URL = "https://music-space.wills-steven02.workers.dev/"; // where taps go (sign-in still reads APP_URL)
 const KEY = "musicspace.widget";             // same sign-in as the practice widget
 const CACHE = "musicspace-campfire.json";     // last good data, for offline
 const C = {
@@ -126,7 +127,7 @@ function fmtDate(s) { if (!s) return ""; const d = new Date(s + "T12:00:00"); re
 function build(st, family) {
   const small = family === "small";
   const w = new ListWidget();
-  w.url = APP_URL + "#/path";
+  w.url = OPEN_URL + "#/path";
   const g = new LinearGradient(); g.colors = [new Color("#2b1a10"), C.bg]; g.locations = [0, 0.75]; w.backgroundGradient = g;
   w.setPadding(14, 16, 12, 16);
 
@@ -167,7 +168,7 @@ function build(st, family) {
   return w;
 }
 function message(msg) {
-  const w = new ListWidget(); w.backgroundColor = C.bg; w.url = APP_URL;
+  const w = new ListWidget(); w.backgroundColor = C.bg; w.url = OPEN_URL;
   txt(w, "Campfire", 13, C.ember); w.addSpacer(4);
   const t = w.addText(msg); t.font = Font.mediumRoundedSystemFont(12); t.textColor = C.dim;
   return w;
