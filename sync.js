@@ -195,11 +195,13 @@ function mergeSongs(a = {}, b = {}) {
 /* ---------- the main sync ---------- */
 const Sync = {
   busy: false, timer: 0,
+  info: { st: "off", err: "", failed: [] },   // what the last run did, shown when you tap the sync dot
   soon() { clearTimeout(this.timer); this.timer = setTimeout(() => this.run(true), 4000); },
   async run(quiet) {
     if (!GH.ready() || !navigator.onLine || this.busy) return;
     this.busy = true;
     App.setSyncStatus("syncing");
+    const failed = [];   // items that couldn't download this time; the next sync tries them again
     try {
       const { data, sha } = await GH.getJSON("library.json");
       const remote = data || { songs: {}, progress: {} };
@@ -211,7 +213,7 @@ const Sync = {
       for (const id in songs) {
         const s = songs[id];
         if (s.file && !s.deleted && !(await IDB.get(s.file))) {
-          try { await IDB.put(s.file, await GH.getBlob(s.file)); } catch (e) { console.warn(e); }
+          try { await IDB.put(s.file, await GH.getBlob(s.file)); } catch (e) { console.warn(e); failed.push(`PDF for "${s.title || s.file}"`); }
         }
       }
       // upload any PDFs that only live here
@@ -235,7 +237,7 @@ const Sync = {
         if (!v.uploaded) {
           const blob = await IDB.get(v.file);
           if (blob) { await GH.put(v.file, await b64FromBlob(blob), await GH.sha(v.file), "Add sheet music"); v.uploaded = true; v.at = Date.now(); }
-        } else if (!(await IDB.get(v.file))) { try { await IDB.put(v.file, await GH.getBlob(v.file)); } catch (e) {} }
+        } else if (!(await IDB.get(v.file))) { try { await IDB.put(v.file, await GH.getBlob(v.file)); } catch (e) { console.warn(e); failed.push("vocal sheet music (" + v.file + ")"); } }
       }
       // recorded takes back up to the repo; other devices download one when you press play
       if (App.state.takesBackup !== false) for (const id in App.state.takes) {
@@ -249,12 +251,22 @@ const Sync = {
       if (changed) await GH.put("library.json", b64FromText(JSON.stringify(next, null, 1)), sha, "Sync from " + (navigator.platform || "device"));
       App.state.sync.lastSync = Date.now();
       App.save(true);
-      App.setSyncStatus("ok");
-      if (!quiet) App.toast("Synced ✓");
+      if (failed.length) {
+        // everything else synced, but some files didn't come down: say so, even on a background sync
+        this.info = { st: "partial", err: "", failed };
+        App.setSyncStatus("partial");
+        App.toast(`Synced, but couldn't download ${failed.length === 1 ? failed[0] : failed.length + " files"}. Tap the dot to retry.`);
+      } else {
+        this.info = { st: "ok", err: "", failed: [] };
+        App.setSyncStatus("ok");
+        if (!quiet) App.toast("Synced ✓");
+      }
     } catch (e) {
       console.warn(e);
+      const msg = e instanceof TypeError ? "Couldn't reach GitHub. Check your connection." : (e.message || "Sync failed");
+      this.info = { st: "error", err: msg, failed };
       App.setSyncStatus("error");
-      if (!quiet) App.toast(e.message || "Sync failed");
+      if (!quiet) App.toast(msg);
     } finally {
       this.busy = false;
     }

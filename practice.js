@@ -48,7 +48,7 @@ VIEWS.tuner = {
       <div class="tNote" id="tNote">${d.err ? "" : "—"}</div>
       <div class="tCents" aria-hidden="true"><div class="tScale"><span></span><span></span><span class="mid"></span><span></span><span></span></div><div class="tNeedle" id="tNeedle"></div></div>
       <div class="muted" id="tInfo">${d.err ? esc(d.err) : d.paused ? "Paused" : INST() === "voice" ? "Sing a steady note" : "Play one string at a time"}</div>
-      ${d.err ? `<button class="btn on" data-act="tunerRetry">${icon("mic", 18)} Allow the mic</button>` : ""}
+      ${d.err ? `<button class="btn on" data-act="tunerRetry">${icon("mic", 18)} Try again</button>` : ""}
       <div class="strings">${tunerStrings().map(([n, m, s], i) => `<button class="stringBox ${d.done.has(i) ? "ok" : ""}" data-act="refTone" data-m="${m}" data-i="${i}" aria-label="${s} string ${n}, tap to hear it"><b>${n}</b><small>${s}</small></button>`).join("")}</div>
       ${INST() === "voice" ? `<p class="hint">Hold a note and watch the needle. Center means right on pitch. Fry or breathy notes won't read well.</p>` : `<p class="hint">Boxes turn green as each string lands in tune. Tap a box to hear its note.</p>`}
       ${d.done.size ? `<button class="btn ghost" data-act="tunerReset">${icon("refresh", 16)} Start over</button>` : ""}
@@ -80,7 +80,7 @@ function startTuner(ctx) {
       const box = $$(".stringBox", ctx.root)[si]; if (box) box.classList.add("ok");
       if (d.done.size === tunerStrings().length) inf.textContent = "All strings in tune. Nice.";
     }
-  }).catch(() => { d.err = "Mic is blocked. Allow microphone access for this site, then tap below."; renderCtx(ctx); });
+  }).catch(e => { d.err = AudioKit.micMessage(e); renderCtx(ctx); });
 }
 ACT.tunerPause = (el, ctx) => { ctx.data.paused = !ctx.data.paused; if (ctx.data.paused) AudioKit.Mic.stop(); renderCtx(ctx); };
 ACT.tunerRetry = (el, ctx) => { ctx.data.err = null; renderCtx(ctx); };
@@ -303,7 +303,7 @@ ACT.rushStart = (el, ctx) => {
       if (end && confirmed && confirmed !== hit) { d.count++; $("#rc", ctx.root).textContent = d.count; AudioKit.sfx.tick(); }
       confirmed = hit;
     }
-  }, { chroma: true }).catch(() => { d.stage = null; d.err = "The mic is blocked. Allow microphone access for this site."; renderCtx(ctx); });
+  }, { chroma: true }).catch(e => { d.stage = null; d.err = AudioKit.micMessage(e); renderCtx(ctx); });
 };
 
 /* ---------------- NAME THAT SHAPE ---------------- */
@@ -434,7 +434,7 @@ ACT.rangeListen = (el, ctx) => {
       $("#rBar", ctx.root).innerHTML = rangeBar({ lo: g.lo, hi: g.hi }, r);
       $("#rText", ctx.root).textContent = T.midiName(g.lo) + " to " + T.midiName(g.hi) + " · " + T.voiceType(g.lo, g.hi);
     }
-  }).catch(() => { d.listening = false; d.err = "The mic is blocked. Allow microphone access for this site."; renderCtx(ctx); });
+  }).catch(e => { d.listening = false; d.err = AudioKit.micMessage(e); renderCtx(ctx); });
 };
 ACT.rangeSave = (el, ctx) => {
   const d = ctx.data, p = person(d.testing), g = d.got;
